@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fretboard — Your Song Journey</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #0c0a07;
+  --surface:   #181410;
+  --surface2:  #211d15;
+  --surface3:  #2b261c;
+  --amber:     #e9a43d;
+  --amber-lt:  #f6c76c;
+  --amber-dk:  #a06c1a;
+  --cream:     #f0e6cc;
+  --muted:     #7a6e5c;
+  --faint:     #332d20;
+  --green:     #5b9f70;
+  --green-bg:  rgba(91,159,112,0.1);
+  --red:       #c0504a;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;overflow-x:hidden}
+
+/* ── GRAIN ── */
+.grain{position:fixed;inset:0;pointer-events:none;z-index:999;opacity:.038;
+background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ── APP SHELL ── */
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{background:var(--surface);border-right:1px solid var(--faint);display:flex;flex-direction:column;padding:2rem 1.5rem;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:900;color:var(--amber);letter-spacing:-.02em;margin-bottom:2.5rem}
+.logo span{color:var(--cream);font-style:italic}
+
+.nav-section-label{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:.6rem;margin-top:1.5rem}
+.nav-item{display:flex;align-items:center;gap:.75rem;padding:.65rem .85rem;border-radius:3px;cursor:pointer;transition:all .2s;color:var(--muted);font-size:.85rem;border:1px solid transparent}
+.nav-item:hover{color:var(--cream);background:var(--surface2)}
+.nav-item.active{color:var(--amber);background:rgba(233,164,61,.08);border-color:rgba(233,164,61,.15)}
+.nav-icon{font-size:1rem;width:20px;text-align:center;flex-shrink:0}
+
+/* Song Journey sidebar widget */
+.journey-widget{margin-top:auto;padding-top:1.5rem;border-top:1px solid var(--faint)}
+.journey-label{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.85rem}
+.journey-songs{display:flex;flex-direction:column;gap:.4rem}
+.j-song{display:flex;align-items:center;gap:.6rem;padding:.5rem .6rem;border-radius:3px;font-size:.78rem}
+.j-song.done{color:var(--green)}
+.j-song.active{color:var(--cream);background:var(--surface2);font-weight:500}
+.j-song.locked{color:var(--faint)}
+.j-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.j-song.done .j-dot{background:var(--green)}
+.j-song.active .j-dot{background:var(--amber)}
+.j-song.locked .j-dot{background:var(--faint);border:1px solid var(--faint)}
+.j-connector{width:1px;height:12px;background:var(--faint);margin-left:3.5px}
+
+/* ── MAIN ── */
+.main{overflow-y:auto}
+
+/* ── VIEWS ── */
+.view{display:none;animation:fadeUp .4s ease both}
+.view.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── TOP BAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:1.5rem 2.5rem;border-bottom:1px solid var(--faint);position:sticky;top:0;background:rgba(12,10,7,.9);backdrop-filter:blur(8px);z-index:10}
+.topbar-title{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700}
+.topbar-right{display:flex;align-items:center;gap:1rem}
+.streak-badge{display:flex;align-items:center;gap:.4rem;font-size:.75rem;font-family:'DM Mono',monospace;color:var(--amber);background:rgba(233,164,61,.1);padding:.3rem .7rem;border-radius:2px;border:1px solid rgba(233,164,61,.2)}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--amber);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:600}
+
+/* ── SHARED ── */
+.page-pad{padding:2.5rem}
+.eyebrow{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);margin-bottom:.75rem}
+.page-title{font-family:'Playfair Display',serif;font-size:clamp(1.6rem,2.5vw,2.2rem);font-weight:900;line-height:1.05;letter-spacing:-.02em;margin-bottom:.6rem}
+.page-title em{font-style:italic;color:var(--amber)}
+.page-sub{color:var(--muted);font-size:.88rem;line-height:1.65;max-width:480px}
+
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.8rem 1.75rem;border-radius:3px;font-family:'DM Sans',sans-serif;font-size:.875rem;font-weight:500;cursor:pointer;transition:all .2s;border:none;letter-spacing:.01em}
+.btn-primary{background:var(--amber);color:var(--bg)}
+.btn-primary:hover{background:var(--amber-lt);transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--faint)}
+.btn-ghost:hover{color:var(--cream);border-color:var(--muted)}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{background:#6ab87e;transform:translateY(-1px)}
+
+/* ════════════════════════════════════════
+   VIEW 1 — DASHBOARD
+════════════════════════════════════════ */
+.current-song-hero{
+  margin:0 2.5rem 2rem;
+  background:var(--surface2);
+  border:1px solid var(--faint);
+  border-radius:5px;
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:1fr auto;
+}
+.csh-left{padding:2rem 2rem 1.75rem}
+.csh-song-chip{display:inline-flex;align-items:center;gap:.5rem;font-size:.65rem;font-family:'DM Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:1rem}
+.csh-song-chip span{background:rgba(233,164,61,.12);border:1px solid rgba(233,164,61,.25);padding:.15rem .5rem;border-radius:2px}
+.csh-title{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:900;line-height:1;margin-bottom:.3rem}
+.csh-artist{color:var(--muted);font-size:.9rem;margin-bottom:1.5rem}
+.csh-progress-label{display:flex;justify-content:space-between;font-size:.68rem;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:.4rem}
+.csh-progress-label span:last-child{color:var(--amber)}
+.prog-bar{height:4px;background:var(--faint);border-radius:2px;overflow:hidden;margin-bottom:1.25rem}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--amber-dk),var(--amber));border-radius:2px;transition:width 1s ease}
+.csh-weeks{display:flex;gap:.5rem;flex-wrap:wrap}
+.week-chip{font-size:.65rem;font-family:'DM Mono',monospace;padding:.25rem .6rem;border-radius:2px;border:1px solid var(--faint);color:var(--muted)}
+.week-chip.done{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.week-chip.active{background:rgba(233,164,61,.1);border-color:var(--amber);color:var(--amber)}
+.csh-right{padding:2rem;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;border-left:1px solid var(--faint);min-width:160px}
+.csh-icon{font-size:3.5rem;line-height:1}
+.csh-next-btn{background:var(--amber);color:var(--bg);border:none;padding:.65rem 1.25rem;border-radius:3px;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+.csh-next-btn:hover{background:var(--amber-lt)}
+
+/* Stats row */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--faint);border:1px solid var(--faint);border-radius:4px;margin:0 2.5rem 2rem;overflow:hidden}
+.stat-cell{background:var(--surface2);padding:1.25rem 1.5rem}
+.stat-val{font-family:'Playfair Display',serif;font-size:1.75rem;font-weight:900;color:var(--amber)}
+.stat-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:.2rem}
+
+/* Song Journey Timeline */
+.journey-section{padding:0 2.5rem 2.5rem}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.5rem}
+.section-title{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700}
+.section-link{font-size:.75rem;color:var(--amber);cursor:pointer;text-decoration:none}
+.section-link:hover{color:var(--amber-lt)}
+
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-row{display:grid;grid-template-columns:48px 1fr;gap:1rem;padding:1.2rem 0;border-bottom:1px solid var(--faint)}
+.tl-row:last-child{border-bottom:none}
+.tl-left{display:flex;flex-direction:column;align-items:center;gap:0;padding-top:2px}
+.tl-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:.65rem;font-weight:500;flex-shrink:0}
+.tl-num.done{background:var(--green);color:#fff}
+.tl-num.active{background:var(--amber);color:var(--bg)}
+.tl-num.locked{background:var(--surface2);color:var(--muted);border:1px solid var(--faint)}
+.tl-line{flex:1;width:1px;background:var(--faint);margin-top:4px;min-height:24px}
+.tl-content{padding-bottom:.25rem}
+.tl-song{font-size:.92rem;font-weight:500;margin-bottom:.15rem}
+.tl-artist{font-size:.75rem;color:var(--muted);margin-bottom:.4rem}
+.tl-meta{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.tl-tag{font-size:.6rem;font-family:'DM Mono',monospace;padding:.15rem .45rem;border-radius:2px;border:1px solid var(--faint);color:var(--muted)}
+.tl-tag.done{color:var(--green);border-color:var(--green);background:var(--green-bg)}
+.tl-tag.active{color:var(--amber);border-color:rgba(233,164,61,.4);background:rgba(233,164,61,.07)}
+.tl-complexity{font-size:.65rem;font-family:'DM Mono',monospace;color:var(--amber)}
+
+/* ════════════════════════════════════════
+   VIEW 2 — LESSON
+════════════════════════════════════════ */
+.lesson-layout{display:grid;grid-template-columns:1fr 340px;gap:0;min-height:calc(100vh - 65px)}
+.lesson-main{padding:2.5rem;border-right:1px solid var(--faint)}
+.lesson-sidebar{padding:2rem 1.75rem;background:var(--surface)}
+
+/* Lesson header */
+.lesson-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2rem}
+.lesson-breadcrumb{font-size:.68rem;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:.5rem}
+.lesson-breadcrumb span{color:var(--amber)}
+.lesson-title{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;line-height:1.1}
+.lesson-num{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--muted);background:var(--surface2);border:1px solid var(--faint);padding:.35rem .7rem;border-radius:2px}
+
+/* Chord display */
+.chord-focus{background:var(--surface2);border:1px solid var(--faint);border-radius:4px;padding:2rem;margin-bottom:1.5rem;text-align:center}
+.chord-focus-name{font-family:'Playfair Display',serif;font-size:3.5rem;font-weight:900;color:var(--amber);line-height:1}
+.chord-focus-type{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:1.5rem}
+
+/* SVG fretboard inline */
+.fret-diagram{margin:0 auto;display:block}
+
+/* Transition drill */
+.drill-section{margin-top:1.5rem}
+.drill-label{font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:.85rem}
+.drill-cards{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.drill-card{background:var(--surface2);border:1px solid var(--faint);border-radius:3px;padding:1.1rem;cursor:pointer;transition:all .2s}
+.drill-card:hover{border-color:var(--amber);background:var(--surface3)}
+.drill-card.active{border-color:var(--amber);background:rgba(233,164,61,.07)}
+.drill-title{font-size:.85rem;font-weight:500;margin-bottom:.25rem}
+.drill-desc{font-size:.72rem;color:var(--muted);line-height:1.5}
+.drill-bpm{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--amber);margin-top:.5rem}
+
+/* Lesson progress steps */
+.lesson-steps{margin-top:2rem}
+.ls-item{display:flex;gap:.85rem;padding:.85rem 0;border-bottom:1px solid var(--faint);align-items:flex-start;cursor:pointer}
+.ls-item:last-child{border-bottom:none}
+.ls-dot{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.6rem;font-family:'DM Mono',monospace;margin-top:1px}
+.ls-dot.done{background:var(--green);color:#fff}
+.ls-dot.active{background:var(--amber);color:var(--bg);font-weight:600}
+.ls-dot.todo{background:var(--surface2);color:var(--muted);border:1px solid var(--faint)}
+.ls-text{font-size:.83rem;line-height:1.5}
+.ls-text.done{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--faint)}
+.ls-text.active{color:var(--cream);font-weight:500}
+.ls-text.todo{color:var(--muted)}
+.ls-duration{font-size:.65rem;font-family:'DM Mono',monospace;color:var(--muted);margin-top:.2rem}
+
+/* Song context reminder */
+.song-reminder{background:rgba(233,164,61,.07);border:1px solid rgba(233,164,61,.2);border-radius:3px;padding:1.25rem;margin-bottom:1.5rem}
+.sr-label{font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin-bottom:.4rem}
+.sr-song{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700}
+.sr-artist{font-size:.75rem;color:var(--muted);margin-bottom:.65rem}
+.sr-chord-row{display:flex;gap:.4rem}
+.sr-chord{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:.8rem;font-weight:700}
+.sr-chord.learned{background:var(--green);color:#fff}
+.sr-chord.current{background:var(--amber);color:var(--bg)}
+.sr-chord.upcoming{background:var(--surface3);color:var(--muted);border:1px solid var(--faint)}
+
+/* Metronome widget */
+.metro{background:var(--surface2);border:1px solid var(--faint);border-radius:3px;padding:1.25rem;margin-top:1.25rem}
+.metro-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.85rem}
+.metro-label{font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.metro-bpm{font-family:'DM Mono',monospace;font-size:1.5rem;color:var(--amber)}
+.metro-bpm small{font-size:.6rem;color:var(--muted);margin-left:.2rem}
+.metro-slider{width:100%;accent-color:var(--amber);margin-bottom:.85rem}
+.metro-beats{display:flex;gap:.4rem;justify-content:center}
+.beat-dot{width:10px;height:10px;border-radius:50%;background:var(--faint);transition:background .1s}
+.beat-dot.active{background:var(--amber)}
+.metro-btn{width:100%;margin-top:.85rem;background:var(--surface3);border:1px solid var(--faint);color:var(--cream);padding:.6rem;border-radius:3px;font-family:'DM Sans',sans-serif;font-size:.8rem;cursor:pointer;transition:all .2s}
+.metro-btn:hover{border-color:var(--amber);color:var(--amber)}
+.metro-btn.running{background:rgba(233,164,61,.1);border-color:var(--amber);color:var(--amber)}
+
+/* ════════════════════════════════════════
+   VIEW 3 — SONG COMPLETE 🎉
+════════════════════════════════════════ */
+.complete-view{max-width:640px;margin:0 auto;padding:3rem 2.5rem;text-align:center}
+.confetti-ring{width:120px;height:120px;border-radius:50%;background:rgba(233,164,61,.1);border:2px solid rgba(233,164,61,.3);display:flex;align-items:center;justify-content:center;margin:0 auto 2rem;font-size:3.5rem;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(233,164,61,.2)}50%{transform:scale(1.04);box-shadow:0 0 0 16px rgba(233,164,61,0)}}
+.complete-eyebrow{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--green);margin-bottom:.75rem}
+.complete-title{font-family:'Playfair Display',serif;font-size:clamp(2rem,4vw,3rem);font-weight:900;line-height:1.05;margin-bottom:.75rem}
+.complete-title em{font-style:italic;color:var(--amber)}
+.complete-sub{color:var(--muted);font-size:.9rem;line-height:1.7;max-width:420px;margin:0 auto 2.5rem}
+
+.complete-stats{display:flex;justify-content:center;gap:0;margin-bottom:2.5rem;border:1px solid var(--faint);border-radius:4px;overflow:hidden}
+.cs-stat{padding:1.25rem 2rem;background:var(--surface2);text-align:center;border-right:1px solid var(--faint)}
+.cs-stat:last-child{border-right:none}
+.cs-val{font-family:'Playfair Display',serif;font-size:1.75rem;font-weight:900;color:var(--amber)}
+.cs-label{font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:.2rem}
+
+.complete-chords{display:flex;justify-content:center;gap:.5rem;margin-bottom:2.5rem;flex-wrap:wrap}
+.cc-pill{display:flex;align-items:center;gap:.4rem;background:var(--green-bg);border:1px solid var(--green);border-radius:3px;padding:.4rem .85rem}
+.cc-pill-name{font-family:'Playfair Display',serif;font-size:1rem;font-weight:900;color:var(--green)}
+.cc-pill-label{font-size:.6rem;font-family:'DM Mono',monospace;color:var(--green);opacity:.7}
+
+.complete-cta-label{font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem}
+.complete-actions{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap}
+
+/* ════════════════════════════════════════
+   VIEW 4 — NEXT SONG PICKER
+════════════════════════════════════════ */
+.next-song-view{padding:2.5rem}
+
+.complexity-tabs{display:flex;gap:0;border:1px solid var(--faint);border-radius:3px;overflow:hidden;margin-bottom:2rem;width:fit-content}
+.ct{padding:.6rem 1.25rem;font-size:.78rem;font-family:'DM Mono',monospace;cursor:pointer;background:var(--surface2);color:var(--muted);transition:all .2s;border-right:1px solid var(--faint)}
+.ct:last-child{border-right:none}
+.ct.active{background:var(--amber);color:var(--bg);font-weight:500}
+
+.complexity-info{background:var(--surface2);border:1px solid var(--faint);border-radius:3px;padding:1.25rem 1.5rem;margin-bottom:2rem;display:flex;gap:1.5rem;align-items:center}
+.ci-icon{font-size:1.75rem;flex-shrink:0}
+.ci-title{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;margin-bottom:.25rem}
+.ci-desc{font-size:.8rem;color:var(--muted);line-height:1.55}
+.ci-new{font-size:.65rem;font-family:'DM Mono',monospace;color:var(--amber);margin-top:.4rem}
+
+.next-songs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
+.ns-card{background:var(--surface2);border:1px solid var(--faint);border-radius:4px;padding:1.5rem;cursor:pointer;transition:all .2s;position:relative}
+.ns-card:hover{border-color:var(--amber);background:var(--surface3);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.ns-card.selected{border-color:var(--amber);background:rgba(233,164,61,.06)}
+.ns-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.85rem}
+.ns-icon{font-size:1.75rem}
+.ns-diff{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--amber)}
+.ns-title{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:700;margin-bottom:.2rem}
+.ns-artist{font-size:.75rem;color:var(--muted);margin-bottom:.85rem}
+.ns-chords{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.85rem}
+.ns-chord{font-family:'Playfair Display',serif;font-size:.85rem;font-weight:700;color:var(--amber);background:rgba(233,164,61,.08);border:1px solid rgba(233,164,61,.2);padding:.15rem .45rem;border-radius:2px}
+.ns-chord.new{color:var(--cream);background:var(--surface3);border-color:var(--faint)}
+.ns-tags{display:flex;gap:.35rem;flex-wrap:wrap}
+.ns-tag{font-size:.6rem;font-family:'DM Mono',monospace;color:var(--muted);border:1px solid var(--faint);padding:.15rem .4rem;border-radius:2px}
+.ns-new-badge{position:absolute;top:.85rem;right:.85rem;font-size:.58rem;font-family:'DM Mono',monospace;background:var(--amber);color:var(--bg);padding:.15rem .45rem;border-radius:2px;font-weight:600}
+
+.ns-select-bar{margin-top:2rem;display:flex;gap:.75rem;align-items:center}
+.ns-selected-info{font-size:.8rem;color:var(--muted)}
+.ns-selected-info strong{color:var(--cream)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .lesson-layout{grid-template-columns:1fr}
+  .lesson-sidebar{border-top:1px solid var(--faint)}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .current-song-hero{grid-template-columns:1fr}
+  .csh-right{border-left:none;border-top:1px solid var(--faint);flex-direction:row;align-items:center}
+}
+
+/* ════════════════════════════
+   IN-APP SHARE SYSTEM
+════════════════════════════ */
+
+/* Share card — lives inside the song complete & jam session screens */
+.share-moment {
+  background: var(--surface2);
+  border: 1px solid var(--faint);
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 0 auto 2.5rem;
+  max-width: 420px;
+}
+
+.share-moment-header {
+  padding: .85rem 1.25rem;
+  display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid var(--faint);
+}
+.smh-label {
+  font-size: .6rem; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--amber); font-family: 'DM Mono', monospace;
+}
+.smh-sub { font-size: .68rem; color: var(--muted); }
+
+/* The actual visual share card — designed to screenshot */
+.share-card-visual {
+  position: relative; overflow: hidden;
+  background: linear-gradient(145deg, var(--bg) 0%, var(--surface) 100%);
+}
+
+.scv-inner {
+  padding: 1.75rem 1.5rem;
+  background: linear-gradient(160deg, #0e0c09 0%, #1a2a12 50%, #0a1a08 100%);
+  position: relative; overflow: hidden;
+}
+.scv-inner::before {
+  content: '';
+  position: absolute; top: -60px; right: -60px;
+  width: 200px; height: 200px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(233,164,61,.12) 0%, transparent 70%);
+}
+.scv-inner::after {
+  content: '';
+  position: absolute; bottom: -40px; left: -40px;
+  width: 140px; height: 140px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(90,158,112,.15) 0%, transparent 70%);
+}
+
+.scv-logo {
+  font-family: 'Playfair Display', serif;
+  font-size: .8rem; font-weight: 900;
+  color: rgba(240,230,204,.35); margin-bottom: 1.25rem;
+  position: relative; z-index: 1;
+  letter-spacing: .05em;
+}
+
+.scv-headline {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem; font-weight: 900; line-height: 1.05;
+  color: #f0e6cc; margin-bottom: .3rem;
+  position: relative; z-index: 1;
+}
+.scv-headline em { font-style: italic; color: var(--amber); }
+
+.scv-sub {
+  font-size: .7rem; color: rgba(240,230,204,.45);
+  margin-bottom: 1.25rem; position: relative; z-index: 1;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.scv-stats-row {
+  display: flex; gap: 1.25rem;
+  margin-bottom: 1.25rem;
+  position: relative; z-index: 1;
+}
+.scv-stat { }
+.scv-stat-val {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.4rem; font-weight: 900; color: var(--amber); line-height: 1;
+}
+.scv-stat-label {
+  font-size: .55rem; color: rgba(240,230,204,.4);
+  text-transform: uppercase; letter-spacing: .1em;
+  font-family: 'DM Mono', monospace; margin-top: .1rem;
+}
+
+.scv-song-line {
+  display: flex; align-items: center; gap: .65rem;
+  background: rgba(240,230,204,.06);
+  border: 1px solid rgba(240,230,204,.08);
+  border-radius: 3px; padding: .6rem .85rem;
+  position: relative; z-index: 1;
+  margin-bottom: 1rem;
+}
+.scv-song-icon { font-size: 1.1rem; flex-shrink: 0; }
+.scv-song-name {
+  font-family: 'Playfair Display', serif;
+  font-size: .95rem; font-weight: 700; color: #f0e6cc;
+}
+.scv-song-artist { font-size: .65rem; color: rgba(240,230,204,.45); }
+
+.scv-chords {
+  display: flex; gap: .35rem; flex-wrap: wrap;
+  position: relative; z-index: 1;
+}
+.scv-chord {
+  font-family: 'Playfair Display', serif;
+  font-size: .8rem; font-weight: 900; color: var(--amber);
+  background: rgba(233,164,61,.1);
+  border: 1px solid rgba(233,164,61,.2);
+  padding: .15rem .4rem; border-radius: 2px;
+}
+
+.scv-footer {
+  padding: .55rem 1.5rem;
+  display: flex; justify-content: space-between; align-items: center;
+  background: rgba(0,0,0,.4);
+  border-top: 1px solid rgba(240,230,204,.06);
+}
+.scv-footer-tag {
+  font-size: .55rem; color: rgba(240,230,204,.3);
+  font-family: 'DM Mono', monospace; letter-spacing: .06em;
+}
+.scv-footer-url {
+  font-size: .55rem; color: rgba(240,230,204,.25);
+  font-family: 'DM Mono', monospace;
+}
+
+/* Share action strip */
+.share-actions-strip {
+  padding: 1rem 1.25rem;
+  display: flex; gap: .6rem;
+  border-top: 1px solid var(--faint);
+}
+.sas-btn {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  gap: .4rem; padding: .65rem .5rem; border-radius: 3px;
+  font-family: 'DM Sans', sans-serif; font-size: .75rem; font-weight: 500;
+  cursor: pointer; transition: all .2s; border: none; white-space: nowrap;
+}
+.sas-primary { background: var(--amber); color: var(--bg); }
+.sas-primary:hover { background: var(--amber-lt); }
+.sas-secondary { background: transparent; color: var(--muted); border: 1px solid var(--faint); }
+.sas-secondary:hover { color: var(--cream); border-color: var(--muted); }
+.share-hashtag {
+  font-size: .6rem; color: var(--muted); text-align: center;
+  padding: .5rem 1.25rem .85rem;
+  font-family: 'DM Mono', monospace; letter-spacing: .05em;
+}
+
+/* Jam session share card variant */
+.scv-inner.jam {
+  background: linear-gradient(160deg, #0a0d18 0%, #112038 50%, #0a1828 100%);
+}
+.scv-inner.jam::before {
+  background: radial-gradient(circle, rgba(74,142,196,.15) 0%, transparent 70%);
+}
+
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="app">
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<div class="sidebar">
+  <div class="logo">Fret<span>board</span></div>
+
+  <div class="nav-section-label">Practice</div>
+  <div class="nav-item active" onclick="showView('dashboard')"><span class="nav-icon">🏠</span> Dashboard</div>
+  <div class="nav-item" onclick="showView('lesson')"><span class="nav-icon">🎸</span> Today's Lesson</div>
+  <div class="nav-item" onclick=""><span class="nav-icon">🎵</span> Chord Library</div>
+  <div class="nav-item" onclick=""><span class="nav-icon">🎚️</span> Metronome</div>
+  <div class="nav-item" onclick=""><span class="nav-icon">🎙️</span> Tuner</div>
+
+  <div class="nav-section-label">Progress</div>
+  <div class="nav-item" onclick="showView('next')"><span class="nav-icon">🗺️</span> Song Journey</div>
+  <div class="nav-item" onclick=""><span class="nav-icon">📈</span> My Stats</div>
+
+  <div class="journey-widget">
+    <div class="journey-label">Your Song Path</div>
+    <div class="journey-songs">
+      <div class="j-song done"><div class="j-dot"></div> Ho Hey</div>
+      <div class="j-connector"></div>
+      <div class="j-song done"><div class="j-dot"></div> Ring of Fire</div>
+      <div class="j-connector"></div>
+      <div class="j-song active"><div class="j-dot"></div> Let Her Go</div>
+      <div class="j-connector"></div>
+      <div class="j-song locked"><div class="j-dot"></div> ??? (Choose next)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MAIN ══════════ -->
+<div class="main">
+
+<!-- ────────── VIEW: DASHBOARD ────────── -->
+<div class="view active" id="view-dashboard">
+  <div class="topbar">
+    <div class="topbar-title">Good evening, Nathan 👋</div>
+    <div class="topbar-right">
+      <div class="streak-badge">🔥 12-day streak</div>
+      <div class="avatar">N</div>
+    </div>
+  </div>
+
+  <div style="padding:2rem 2.5rem 1.5rem">
+    <div class="eyebrow">Currently Learning</div>
+    <div class="page-title">Your <em>active song</em></div>
+  </div>
+
+  <!-- Current Song Hero -->
+  <div class="current-song-hero">
+    <div class="csh-left">
+      <div class="csh-song-chip">Song 3 of your journey <span>In Progress</span></div>
+      <div class="csh-title">Let Her Go</div>
+      <div class="csh-artist">Passenger · Folk & Acoustic · Capo 5</div>
+      <div class="csh-progress-label">
+        <span>Week 2 of 4 — Chord Transitions</span>
+        <span>52% complete</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:52%"></div></div>
+      <div class="csh-weeks">
+        <div class="week-chip done">✓ Week 1 · Shapes</div>
+        <div class="week-chip active">▶ Week 2 · Transitions</div>
+        <div class="week-chip">Week 3 · Strumming</div>
+        <div class="week-chip">Week 4 · Full Song</div>
+      </div>
+    </div>
+    <div class="csh-right">
+      <div class="csh-icon">🍂</div>
+      <button class="csh-next-btn" onclick="showView('lesson')">▶ Continue Lesson</button>
+    </div>
+  </div>
+
+  <!-- ── JAM SESSION UNLOCK BANNER (shows when earned) ── -->
+  <div style="margin:0 2.5rem 1.5rem;background:linear-gradient(135deg,#0a0d18,#112038);border:1px solid rgba(74,142,196,.2);border-radius:5px;overflow:hidden;" id="jam-banner">
+    <div style="padding:1.25rem 1.75rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:#6ab0e0;font-family:'DM Mono',monospace;margin-bottom:.35rem;">🎁 March Jam Session — Unlocked</div>
+        <div style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:900;color:#f0e6cc;">23 days this month. <em style="color:#e9a43d;font-style:italic;">Well earned.</em></div>
+        <div style="font-size:.75rem;color:rgba(240,230,204,.45);margin-top:.2rem;">The Scientist · Coldplay · just for fun, no grades</div>
+      </div>
+      <div style="display:flex;gap:.6rem;flex-shrink:0;">
+        <button style="background:#e9a43d;color:#0e0c09;border:none;padding:.6rem 1.1rem;border-radius:3px;font-family:'DM Sans',sans-serif;font-size:.78rem;font-weight:600;cursor:pointer;" onclick="showView('jam-share')">Play It →</button>
+        <button style="background:transparent;color:rgba(240,230,204,.5);border:1px solid rgba(240,230,204,.12);padding:.6rem .85rem;border-radius:3px;font-family:'DM Sans',sans-serif;font-size:.75rem;cursor:pointer;" onclick="document.getElementById('jam-banner').style.display='none'">Later</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat-cell">
+      <div class="stat-val">3</div>
+      <div class="stat-label">Songs Completed</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-val">8</div>
+      <div class="stat-label">Chords Learned</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-val">12</div>
+      <div class="stat-label">Day Streak</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-val">6.2h</div>
+      <div class="stat-label">Total Practice</div>
+    </div>
+  </div>
+
+  <!-- Journey Timeline -->
+  <div class="journey-section">
+    <div class="section-head">
+      <div class="section-title">Your Song Journey</div>
+      <a class="section-link" onclick="showView('next')">Choose next song →</a>
+    </div>
+
+    <div class="timeline">
+      <div class="tl-row">
+        <div class="tl-left">
+          <div class="tl-num done">✓</div>
+          <div class="tl-line"></div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-song">Ho Hey</div>
+          <div class="tl-artist">The Lumineers</div>
+          <div class="tl-meta">
+            <span class="tl-tag done">✓ Completed</span>
+            <span class="tl-tag">C · F · G · Am</span>
+            <span class="tl-complexity">Level 1</span>
+          </div>
+        </div>
+      </div>
+      <div class="tl-row">
+        <div class="tl-left">
+          <div class="tl-num done">✓</div>
+          <div class="tl-line"></div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-song">Ring of Fire</div>
+          <div class="tl-artist">Johnny Cash</div>
+          <div class="tl-meta">
+            <span class="tl-tag done">✓ Completed</span>
+            <span class="tl-tag">G · C · D</span>
+            <span class="tl-complexity">Level 1</span>
+          </div>
+        </div>
+      </div>
+      <div class="tl-row">
+        <div class="tl-left">
+          <div class="tl-num active">3</div>
+          <div class="tl-line"></div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-song">Let Her Go</div>
+          <div class="tl-artist">Passenger</div>
+          <div class="tl-meta">
+            <span class="tl-tag active">▶ Week 2 of 4</span>
+            <span class="tl-tag">G · D · Em · C</span>
+            <span class="tl-complexity">Level 2</span>
+          </div>
+        </div>
+      </div>
+      <div class="tl-row">
+        <div class="tl-left">
+          <div class="tl-num locked">4</div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-song" style="color:var(--muted)">Your next song</div>
+          <div class="tl-artist">You choose when you finish Let Her Go</div>
+          <div class="tl-meta">
+            <span class="tl-tag">Locked · Level 2–3</span>
+            <a class="section-link" onclick="showView('next')" style="font-size:.72rem">Preview options →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ────────── VIEW: LESSON ────────── -->
+<div class="view" id="view-lesson">
+  <div class="topbar">
+    <div>
+      <div style="font-size:.65rem;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:.2rem">Let Her Go · Week 2</div>
+      <div class="topbar-title">Chord Transitions</div>
+    </div>
+    <div class="topbar-right">
+      <div class="streak-badge">Lesson 6 of 8</div>
+      <button class="btn btn-ghost" style="padding:.5rem 1rem;font-size:.8rem" onclick="showView('dashboard')">← Back</button>
+    </div>
+  </div>
+
+  <div class="lesson-layout">
+    <div class="lesson-main">
+      <div class="lesson-header">
+        <div>
+          <div class="lesson-breadcrumb">Let Her Go · <span>Week 2 · Transitions</span></div>
+          <div class="lesson-title">G → D → Em → C</div>
+        </div>
+        <div class="lesson-num">LESSON 06 / 08</div>
+      </div>
+
+      <!-- Chord focus -->
+      <div class="chord-focus">
+        <div class="chord-focus-name">G</div>
+        <div class="chord-focus-type">Major · Starting chord for "Let Her Go"</div>
+        <svg class="fret-diagram" width="140" height="120" viewBox="0 0 140 120">
+          <!-- nut -->
+          <rect x="15" y="10" width="110" height="4" fill="#e9a43d" rx="1"/>
+          <!-- frets -->
+          <line x1="15" y1="38" x2="125" y2="38" stroke="#332d20" stroke-width="2"/>
+          <line x1="15" y1="66" x2="125" y2="66" stroke="#332d20" stroke-width="2"/>
+          <line x1="15" y1="94" x2="125" y2="94" stroke="#332d20" stroke-width="2"/>
+          <!-- strings -->
+          <line x1="15"  y1="10" x2="15"  y2="112" stroke="#7a6e5c" stroke-width="1.2"/>
+          <line x1="37"  y1="10" x2="37"  y2="112" stroke="#7a6e5c" stroke-width="1.2"/>
+          <line x1="59"  y1="10" x2="59"  y2="112" stroke="#7a6e5c" stroke-width="1.2"/>
+          <line x1="81"  y1="10" x2="81"  y2="112" stroke="#7a6e5c" stroke-width="1.2"/>
+          <line x1="103" y1="10" x2="103" y2="112" stroke="#7a6e5c" stroke-width="1.2"/>
+          <line x1="125" y1="10" x2="125" y2="112" stroke="#7a6e5c" stroke-width="1.2"/>
+          <!-- finger dots -->
+          <circle cx="15"  cy="52" r="8" fill="#e9a43d"/><!-- 6th 2nd fret -->
+          <circle cx="37"  cy="80" r="8" fill="#e9a43d"/><!-- 5th 3rd fret -->
+          <circle cx="125" cy="52" r="8" fill="#e9a43d"/><!-- 1st 2nd fret -->
+          <!-- opens -->
+          <circle cx="59"  cy="6"  r="4" fill="none" stroke="#7a6e5c" stroke-width="1.5"/>
+          <circle cx="81"  cy="6"  r="4" fill="none" stroke="#7a6e5c" stroke-width="1.5"/>
+          <circle cx="103" cy="6"  r="4" fill="none" stroke="#7a6e5c" stroke-width="1.5"/>
+          <!-- finger numbers -->
+          <text x="15"  cy="52" y="56" text-anchor="middle" fill="#0c0a07" font-size="8" font-family="DM Mono" font-weight="500">2</text>
+          <text x="37"  cy="80" y="84" text-anchor="middle" fill="#0c0a07" font-size="8" font-family="DM Mono" font-weight="500">3</text>
+          <text x="125" cy="52" y="56" text-anchor="middle" fill="#0c0a07" font-size="8" font-family="DM Mono" font-weight="500">4</text>
+        </svg>
+      </div>
+
+      <!-- Transition drills -->
+      <div class="drill-section">
+        <div class="drill-label">Transition Drills — pick one to practice</div>
+        <div class="drill-cards">
+          <div class="drill-card active" onclick="selectDrill(this)">
+            <div class="drill-title">G → D</div>
+            <div class="drill-desc">The core move. Finger 1 barely lifts. Focus on landing D in one motion.</div>
+            <div class="drill-bpm">Start at 60 BPM · 4 beats per chord</div>
+          </div>
+          <div class="drill-card" onclick="selectDrill(this)">
+            <div class="drill-title">D → Em</div>
+            <div class="drill-desc">Easiest transition in the song. Both shapes share string 2. Great for building confidence.</div>
+            <div class="drill-bpm">Start at 70 BPM · 4 beats per chord</div>
+          </div>
+          <div class="drill-card" onclick="selectDrill(this)">
+            <div class="drill-title">Em → C</div>
+            <div class="drill-desc">The tricky one. Train your ring finger to anchor as the index and middle move.</div>
+            <div class="drill-bpm">Start at 55 BPM · 4 beats per chord</div>
+          </div>
+          <div class="drill-card" onclick="selectDrill(this)">
+            <div class="drill-title">Full Loop</div>
+            <div class="drill-desc">G → D → Em → C and back to G. The actual song progression end-to-end.</div>
+            <div class="drill-bpm">Start at 50 BPM · push to 80</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lesson steps -->
+      <div class="lesson-steps">
+        <div class="ls-item">
+          <div class="ls-dot done">✓</div>
+          <div>
+            <div class="ls-text done">Review G and D chord shapes</div>
+            <div class="ls-duration">3 min</div>
+          </div>
+        </div>
+        <div class="ls-item">
+          <div class="ls-dot done">✓</div>
+          <div>
+            <div class="ls-text done">G → D transition drill at 60 BPM</div>
+            <div class="ls-duration">5 min</div>
+          </div>
+        </div>
+        <div class="ls-item">
+          <div class="ls-dot active">▶</div>
+          <div>
+            <div class="ls-text active">Em → C transition drill (you are here)</div>
+            <div class="ls-duration">5 min · in progress</div>
+          </div>
+        </div>
+        <div class="ls-item">
+          <div class="ls-dot todo">4</div>
+          <div>
+            <div class="ls-text todo">Full loop G → D → Em → C at 60 BPM</div>
+            <div class="ls-duration">5 min</div>
+          </div>
+        </div>
+        <div class="ls-item">
+          <div class="ls-dot todo">5</div>
+          <div>
+            <div class="ls-text todo">Hum along to "Let Her Go" while playing</div>
+            <div class="ls-duration">2 min · song connection</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:2rem;display:flex;gap:.75rem">
+        <button class="btn btn-primary" onclick="showView('complete')">Mark Lesson Complete ✓</button>
+        <button class="btn btn-ghost">Save & Exit</button>
+      </div>
+    </div>
+
+    <!-- Lesson sidebar -->
+    <div class="lesson-sidebar">
+      <!-- Song context -->
+      <div class="song-reminder">
+        <div class="sr-label">You're learning this for →</div>
+        <div class="sr-song">Let Her Go</div>
+        <div class="sr-artist">Passenger</div>
+        <div class="sr-chord-row">
+          <div class="sr-chord learned" title="Learned">G</div>
+          <div class="sr-chord current" title="This lesson">D</div>
+          <div class="sr-chord current" title="This lesson">Em</div>
+          <div class="sr-chord upcoming" title="Coming up">C</div>
+        </div>
+      </div>
+
+      <!-- Metronome -->
+      <div class="metro">
+        <div class="metro-top">
+          <div class="metro-label">Metronome</div>
+          <div class="metro-bpm" id="bpm-display">60<small>BPM</small></div>
+        </div>
+        <input class="metro-slider" type="range" min="40" max="120" value="60" oninput="updateBPM(this.value)">
+        <div class="metro-beats" id="beat-dots">
+          <div class="beat-dot active"></div>
+          <div class="beat-dot"></div>
+          <div class="beat-dot"></div>
+          <div class="beat-dot"></div>
+        </div>
+        <button class="metro-btn" id="metro-btn" onclick="toggleMetro()">▶ Start</button>
+      </div>
+
+      <!-- Week context -->
+      <div style="margin-top:1.5rem">
+        <div style="font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:.85rem">This Week's Goal</div>
+        <div style="font-size:.85rem;line-height:1.6;color:var(--cream)">Play the full G → D → Em → C loop cleanly at 80 BPM.</div>
+        <div style="margin-top:1rem;font-size:.75rem;color:var(--muted);line-height:1.55">When you hit this, you'll be ready for Week 3 — adding the actual strumming pattern from the song.</div>
+        <div style="margin-top:1rem;font-family:'DM Mono',monospace;font-size:.65rem;color:var(--amber);background:rgba(233,164,61,.08);border:1px solid rgba(233,164,61,.2);padding:.5rem .75rem;border-radius:2px">
+          🎯 You're 2 weeks from playing the full song
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ────────── VIEW: SONG COMPLETE ────────── -->
+<div class="view" id="view-complete">
+  <div class="topbar">
+    <div class="topbar-title">Song Complete</div>
+    <div class="topbar-right">
+      <div class="avatar">N</div>
+    </div>
+  </div>
+
+  <div class="complete-view">
+    <div class="confetti-ring">🎸</div>
+    <div class="complete-eyebrow">You did it</div>
+    <h1 class="complete-title">You played <em>"Let Her Go"</em><br>start to finish.</h1>
+    <p class="complete-sub">That moment when the song actually sounds like the song? That's yours now. Forever. Time to pick what's next.</p>
+
+    <div class="complete-stats">
+      <div class="cs-stat">
+        <div class="cs-val">4</div>
+        <div class="cs-label">Weeks</div>
+      </div>
+      <div class="cs-stat">
+        <div class="cs-val">4</div>
+        <div class="cs-label">Chords</div>
+      </div>
+      <div class="cs-stat">
+        <div class="cs-val">8.4h</div>
+        <div class="cs-label">Practice</div>
+      </div>
+      <div class="cs-stat">
+        <div class="cs-val">3</div>
+        <div class="cs-label">Songs Done</div>
+      </div>
+    </div>
+
+    <div style="font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:.85rem">Chords You Now Own</div>
+    <div class="complete-chords">
+      <div class="cc-pill"><div class="cc-pill-name">G</div><div class="cc-pill-label">✓ learned</div></div>
+      <div class="cc-pill"><div class="cc-pill-name">D</div><div class="cc-pill-label">✓ learned</div></div>
+      <div class="cc-pill"><div class="cc-pill-name">Em</div><div class="cc-pill-label">✓ learned</div></div>
+      <div class="cc-pill"><div class="cc-pill-name">C</div><div class="cc-pill-label">✓ learned</div></div>
+    </div>
+
+    <!-- ── SHARE MOMENT: Song Complete ── -->
+    <div class="share-moment">
+      <div class="share-moment-header">
+        <div class="smh-label">🎸 Share this moment</div>
+        <div class="smh-sub">Screenshot & post anywhere</div>
+      </div>
+
+      <div class="share-card-visual">
+        <div class="scv-inner">
+          <div class="scv-logo">FRETBOARD</div>
+          <div class="scv-headline">I just played<em><br>"Let Her Go."</em></div>
+          <div class="scv-sub">Start to finish. Week 4. For real.</div>
+          <div class="scv-stats-row">
+            <div class="scv-stat">
+              <div class="scv-stat-val">3</div>
+              <div class="scv-stat-label">Songs Done</div>
+            </div>
+            <div class="scv-stat">
+              <div class="scv-stat-val">8</div>
+              <div class="scv-stat-label">Chords Learned</div>
+            </div>
+            <div class="scv-stat">
+              <div class="scv-stat-val">4wks</div>
+              <div class="scv-stat-label">Time to Play It</div>
+            </div>
+          </div>
+          <div class="scv-song-line">
+            <div class="scv-song-icon">🍂</div>
+            <div>
+              <div class="scv-song-name">Let Her Go</div>
+              <div class="scv-song-artist">Passenger · Capo 5</div>
+            </div>
+          </div>
+          <div class="scv-chords">
+            <div class="scv-chord">G</div>
+            <div class="scv-chord">D</div>
+            <div class="scv-chord">Em</div>
+            <div class="scv-chord">C</div>
+          </div>
+        </div>
+        <div class="scv-footer">
+          <div class="scv-footer-tag">Real-life streaks, not perfect attendance.</div>
+          <div class="scv-footer-url">fretboard.app</div>
+        </div>
+      </div>
+
+      <div class="share-actions-strip">
+        <button class="sas-btn sas-primary" onclick="nativeShare('song')">↗ Share</button>
+        <button class="sas-btn sas-secondary" onclick="copyLink()">🔗 Copy Link</button>
+      </div>
+      <div class="share-hashtag">#fretboard · Tag us so we can celebrate with you</div>
+    </div>
+
+    <div class="complete-cta-label">What happens next?</div>
+    <div class="complete-actions">
+      <button class="btn btn-primary" onclick="showView('next')">Choose My Next Song →</button>
+      <button class="btn btn-ghost" onclick="showView('dashboard')">Back to Dashboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- ────────── VIEW: JAM SESSION SHARE ────────── -->
+<div class="view" id="view-jam-share">
+  <div class="topbar">
+    <div>
+      <div style="font-size:.65rem;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:.2rem">March Jam Session</div>
+      <div class="topbar-title">Your Bonus Track</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost" style="padding:.5rem 1rem;font-size:.8rem" onclick="showView('dashboard')">← Back</button>
+    </div>
+  </div>
+
+  <div style="max-width:540px;margin:0 auto;padding:2.5rem;">
+    <div class="eyebrow">You've earned this</div>
+    <h2 class="page-title" style="margin-bottom:.5rem;">23 days. <em>Jam Session</em> unlocked.</h2>
+    <p style="color:var(--muted);font-size:.88rem;line-height:1.65;margin-bottom:2rem;">No lessons. No grades. Just a song to play however you want. This month: <strong style="color:var(--cream);">The Scientist by Coldplay.</strong></p>
+
+    <!-- Jam share card -->
+    <div class="share-moment" style="margin-bottom:2rem;">
+      <div class="share-moment-header">
+        <div class="smh-label">🎁 Share this unlock</div>
+        <div class="smh-sub">Screenshot & post anywhere</div>
+      </div>
+      <div class="share-card-visual">
+        <div class="scv-inner jam">
+          <div class="scv-logo">FRETBOARD</div>
+          <div class="scv-headline">23 days.<br><em>Jam Session</em> unlocked.</div>
+          <div class="scv-sub">No lessons. No grades. Just music.</div>
+          <div class="scv-stats-row">
+            <div class="scv-stat">
+              <div class="scv-stat-val">23</div>
+              <div class="scv-stat-label">Days This Month</div>
+            </div>
+            <div class="scv-stat">
+              <div class="scv-stat-val">3</div>
+              <div class="scv-stat-label">Songs Learned</div>
+            </div>
+            <div class="scv-stat">
+              <div class="scv-stat-val">8</div>
+              <div class="scv-stat-label">Chords Owned</div>
+            </div>
+          </div>
+          <div class="scv-song-line">
+            <div class="scv-song-icon">🌧️</div>
+            <div>
+              <div class="scv-song-name">The Scientist</div>
+              <div class="scv-song-artist">Coldplay · This month's Jam Session</div>
+            </div>
+          </div>
+        </div>
+        <div class="scv-footer">
+          <div class="scv-footer-tag">Real-life streaks, not perfect attendance.</div>
+          <div class="scv-footer-url">fretboard.app</div>
+        </div>
+      </div>
+      <div class="share-actions-strip">
+        <button class="sas-btn sas-primary" onclick="nativeShare('jam')">↗ Share</button>
+        <button class="sas-btn sas-secondary" onclick="copyLink()">🔗 Copy Link</button>
+      </div>
+      <div class="share-hashtag">#fretboard · Tag us so we can celebrate with you</div>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="showView('lesson')">Start Playing The Scientist →</button>
+  </div>
+</div>
+
+<!-- ────────── VIEW: NEXT SONG PICKER ────────── -->
+<div class="view" id="view-next">
+  <div class="topbar">
+    <div>
+      <div style="font-size:.65rem;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:.2rem">Song 4 of your journey</div>
+      <div class="topbar-title">Choose Your Next Song</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost" style="padding:.5rem 1rem;font-size:.8rem" onclick="showView('dashboard')">← Back</button>
+    </div>
+  </div>
+
+  <div class="next-song-view">
+    <div class="eyebrow">You've earned this choice</div>
+    <h1 class="page-title">You know G, D, Em, C.<br><em>What do you want to play next?</em></h1>
+    <p class="page-sub" style="margin-bottom:2rem">Pick a complexity tier. Higher tiers introduce new chords or techniques — you choose how fast you want to grow.</p>
+
+    <div class="complexity-tabs">
+      <div class="ct active" onclick="selectComplexity(this,'stay')">Stay Comfortable</div>
+      <div class="ct" onclick="selectComplexity(this,'stretch')">Stretch a Little</div>
+      <div class="ct" onclick="selectComplexity(this,'push')">Push Hard</div>
+    </div>
+
+    <div class="complexity-info" id="complexity-info">
+      <div class="ci-icon">🌱</div>
+      <div>
+        <div class="ci-title">Stay Comfortable — Level 2</div>
+        <div class="ci-desc">Songs using the chords you already know. You'll deepen your transitions, strumming, and feel without any new finger shapes.</div>
+        <div class="ci-new">No new chords · Focus on speed, dynamics & feel</div>
+      </div>
+    </div>
+
+    <div class="next-songs-grid" id="next-songs-grid"></div>
+
+    <div class="ns-select-bar" id="ns-select-bar" style="display:none">
+      <button class="btn btn-primary" id="ns-confirm-btn">Start This Song →</button>
+      <div class="ns-selected-info">You selected: <strong id="ns-selected-name">—</strong></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- main -->
+</div><!-- app -->
+
+<script>
+// ── VIEW ROUTER ──
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const map = {dashboard:0, lesson:1, next:4, 'jam-share':4};
+  if (map[id] !== undefined) document.querySelectorAll('.nav-item')[map[id]]?.classList.add('active');
+  document.querySelector('.main').scrollTo(0, 0);
+  if (id === 'next') renderNextSongs('stay');
+}
+
+// ── LESSON ──
+function selectDrill(card) {
+  document.querySelectorAll('.drill-card').forEach(c => c.classList.remove('active'));
+  card.classList.add('active');
+}
+
+// ── METRONOME ──
+let metroRunning = false, metroInterval = null, currentBeat = 0;
+function updateBPM(val) {
+  document.getElementById('bpm-display').innerHTML = val + '<small>BPM</small>';
+  if (metroRunning) { clearInterval(metroInterval); startMetro(val); }
+}
+function toggleMetro() {
+  const btn = document.getElementById('metro-btn');
+  if (metroRunning) {
+    clearInterval(metroInterval); metroRunning = false;
+    btn.textContent = '▶ Start'; btn.classList.remove('running');
+    document.querySelectorAll('.beat-dot').forEach(d => d.classList.remove('active'));
+    document.querySelector('.beat-dot').classList.add('active');
+  } else {
+    metroRunning = true; btn.textContent = '⏹ Stop'; btn.classList.add('running');
+    const bpm = parseInt(document.querySelector('.metro-slider').value);
+    startMetro(bpm);
+  }
+}
+function startMetro(bpm) {
+  const ms = (60 / bpm) * 1000; currentBeat = 0;
+  metroInterval = setInterval(() => {
+    const dots = document.querySelectorAll('.beat-dot');
+    dots.forEach(d => d.classList.remove('active'));
+    dots[currentBeat % 4].classList.add('active');
+    currentBeat++;
+  }, ms);
+}
+
+// ── NEXT SONG DATA ──
+const nextSongData = {
+  stay: {
+    info: { icon:'🌱', title:'Stay Comfortable — Level 2', desc:'Songs using the chords you already know. Deepen transitions, strumming, and feel without any new finger shapes.', new:'No new chords · Focus on speed, dynamics & feel' },
+    songs: [
+      { title:'Perfect', artist:'Ed Sheeran', icon:'💛', chords:['G','Em','C','D'], newChords:[], tags:['capo 3','strumming','pop'], diff:'♦♦◇◇' },
+      { title:'Wagon Wheel', artist:'Old Crow Medicine Show', icon:'🎡', chords:['G','D','Em','C'], newChords:[], tags:['capo 2','folk','singalong'], diff:'♦♦◇◇' },
+      { title:'Use Somebody', artist:'Kings of Leon', icon:'🔥', chords:['C','Am','F','G'], newChords:['Am','F'], tags:['rock','no capo'], diff:'♦♦◇◇', badge:'2 new' },
+    ]
+  },
+  stretch: {
+    info: { icon:'🌿', title:'Stretch a Little — Level 3', desc:'Mostly familiar chords with 1–2 new additions. Slightly faster changes or new strumming patterns that raise the game.', new:'1–2 new chords · Moderate challenge' },
+    songs: [
+      { title:'The Scientist', artist:'Coldplay', icon:'🌧️', chords:['C','G','Am','F'], newChords:['Am','F'], tags:['capo 5','fingerpick','emotional'], diff:'♦♦♦◇', badge:'2 new' },
+      { title:'Skinny Love', artist:'Bon Iver', icon:'❄️', chords:['C','G','Am','F'], newChords:['Am'], tags:['folk','fingerstyle'], diff:'♦♦♦◇', badge:'1 new' },
+      { title:'Someone Like You', artist:'Adele', icon:'🖤', chords:['A','E','F#m','D'], newChords:['A','E','F#m'], tags:['capo 2','pop','power'], diff:'♦♦♦◇', badge:'3 new' },
+    ]
+  },
+  push: {
+    info: { icon:'🔥', title:'Push Hard — Level 4', desc:'Introduces barre chords, faster transitions, or fingerpicking patterns. A real step up — but you\'re ready for it.', new:'Barre chords or fingerstyle · Serious growth' },
+    songs: [
+      { title:'Blackbird', artist:'The Beatles', icon:'🐦', chords:['G','Am7','C','D','Bm'], newChords:['Am7','Bm'], tags:['fingerstyle','classical','iconic'], diff:'♦♦♦♦', badge:'2 new' },
+      { title:'Wonderwall', artist:'Oasis', icon:'🌟', chords:['Em7','G','Dsus4','A7sus4'], newChords:['Em7','Dsus4','A7sus4'], tags:['no capo','rock','iconic'], diff:'♦♦♦◇', badge:'3 new' },
+      { title:'Gravity', artist:'John Mayer', icon:'🌊', chords:['G','C','Am7','D','E7'], newChords:['Am7','E7'], tags:['blues','fingerstyle','soulful'], diff:'♦♦♦♦', badge:'2 new' },
+    ]
+  }
+};
+
+let selectedNextSong = null;
+
+function selectComplexity(tab, key) {
+  document.querySelectorAll('.ct').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  renderNextSongs(key);
+}
+
+function renderNextSongs(key) {
+  const data = nextSongData[key];
+  const info = document.getElementById('complexity-info');
+  info.innerHTML = `<div class="ci-icon">${data.info.icon}</div><div><div class="ci-title">${data.info.title}</div><div class="ci-desc">${data.info.desc}</div><div class="ci-new">${data.info.new}</div></div>`;
+
+  const grid = document.getElementById('next-songs-grid');
+  grid.innerHTML = '';
+  selectedNextSong = null;
+  document.getElementById('ns-select-bar').style.display = 'none';
+
+  data.songs.forEach(song => {
+    const card = document.createElement('div');
+    card.className = 'ns-card';
+    const chordHtml = song.chords.map(c => {
+      const isNew = song.newChords.includes(c);
+      return `<div class="ns-chord ${isNew ? 'new' : ''}" title="${isNew ? 'New chord' : 'You know this'}">${c}${isNew ? ' ✦' : ''}</div>`;
+    }).join('');
+    const tagHtml = song.tags.map(t => `<div class="ns-tag">${t}</div>`).join('');
+    const badge = song.badge ? `<div class="ns-new-badge">${song.badge} chords</div>` : '';
+    card.innerHTML = `
+      ${badge}
+      <div class="ns-card-top">
+        <div class="ns-icon">${song.icon}</div>
+        <div class="ns-diff">${song.diff}</div>
+      </div>
+      <div class="ns-title">${song.title}</div>
+      <div class="ns-artist">${song.artist}</div>
+      <div class="ns-chords">${chordHtml}</div>
+      <div class="ns-tags">${tagHtml}</div>
+    `;
+    card.onclick = () => {
+      document.querySelectorAll('.ns-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedNextSong = song;
+      document.getElementById('ns-select-bar').style.display = 'flex';
+      document.getElementById('ns-selected-name').textContent = `${song.title} — ${song.artist}`;
+    };
+    grid.appendChild(card);
+  });
+}
+
+// init
+renderNextSongs('stay');
+
+// ── SHARE ──
+function nativeShare(type) {
+  const messages = {
+    song: 'Just played "Let Her Go" by Passenger — start to finish. Week 4. Real-life streaks, not perfect attendance. 🎸 fretboard.app',
+    jam:  '23 days this month = Jam Session unlocked on Fretboard. No lessons, no grades — just music. 🎁 fretboard.app',
+  };
+  if (navigator.share) {
+    navigator.share({
+      title: 'Fretboard — Guitar Learning',
+      text: messages[type] || messages.song,
+      url: 'https://fretboard.app'
+    }).catch(() => {});
+  } else {
+    copyLink();
+  }
+}
+function copyLink() {
+  navigator.clipboard.writeText('https://fretboard.app').then(() => {
+    alert('Link copied! Share it anywhere you like. Tag it #fretboard 🎸');
+  }).catch(() => {
+    alert('fretboard.app — copy this and share anywhere!');
+  });
+}
+
+</script>
+</body>
+</html>

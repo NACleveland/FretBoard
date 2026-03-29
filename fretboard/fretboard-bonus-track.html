@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fretboard — Bonus Track</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0c0a07;
+  --surface:  #181410;
+  --surface2: #211d15;
+  --surface3: #2b261c;
+  --amber:    #e9a43d;
+  --amber-lt: #f6c76c;
+  --amber-dk: #a06c1a;
+  --cream:    #f0e6cc;
+  --muted:    #7a6e5c;
+  --faint:    #332d20;
+  --green:    #5b9f70;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--cream);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* ── GRAIN ── */
+.grain {
+  position: fixed; inset: 0; pointer-events: none; z-index: 999; opacity: .038;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── AMBIENT GLOW ── */
+.glow {
+  position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(233,164,61,0.07) 0%, transparent 70%);
+  opacity: 0;
+  animation: glowIn 1.2s 0.4s ease forwards;
+}
+@keyframes glowIn { to { opacity: 1; } }
+
+/* ── PARTICLES ── */
+.particles {
+  position: fixed; inset: 0; pointer-events: none; overflow: hidden;
+}
+.particle {
+  position: absolute;
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: var(--amber);
+  opacity: 0;
+  animation: particleFly var(--dur) var(--delay) ease-out forwards;
+}
+@keyframes particleFly {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0); }
+  15%  { opacity: .8; }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(.3); }
+}
+
+/* ── SCREENS ── */
+.screen {
+  display: none;
+  width: min(520px, 92vw);
+  position: relative; z-index: 10;
+}
+.screen.active { display: block; }
+
+/* ── SCREEN 1: MONTH RECAP ── */
+.recap {
+  background: var(--surface);
+  border: 1px solid var(--faint);
+  border-radius: 6px;
+  overflow: hidden;
+  animation: cardIn 0.6s ease both;
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(24px) scale(.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.recap-top {
+  padding: 2rem 2rem 1.5rem;
+  border-bottom: 1px solid var(--faint);
+  text-align: center;
+}
+.recap-month {
+  font-size: .65rem; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--amber); margin-bottom: .6rem;
+  font-family: 'DM Mono', monospace;
+}
+.recap-headline {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.9rem; font-weight: 900; line-height: 1.05;
+  letter-spacing: -.02em; margin-bottom: .5rem;
+}
+.recap-headline em { font-style: italic; color: var(--amber); }
+.recap-sub { font-size: .85rem; color: var(--muted); line-height: 1.6; max-width: 340px; margin: 0 auto; }
+
+/* Calendar heatmap */
+.calendar-wrap {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid var(--faint);
+}
+.cal-label {
+  font-size: .62rem; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: .85rem;
+  font-family: 'DM Mono', monospace;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.cal-day {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--surface2);
+  border: 1px solid var(--faint);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .55rem; font-family: 'DM Mono', monospace;
+  color: var(--muted);
+  transition: all .3s;
+  opacity: 0;
+  transform: scale(.8);
+  animation: dayPop .25s ease forwards;
+}
+.cal-day.practiced {
+  background: rgba(233,164,61,.15);
+  border-color: rgba(233,164,61,.4);
+  color: var(--amber);
+}
+.cal-day.practiced.strong {
+  background: rgba(233,164,61,.28);
+  border-color: var(--amber);
+  color: var(--amber-lt);
+}
+.cal-day.missed {
+  background: var(--surface);
+  opacity: .4;
+}
+.cal-day.future {
+  background: transparent;
+  border-color: transparent;
+  opacity: .2;
+}
+@keyframes dayPop {
+  to { opacity: 1; transform: scale(1); }
+}
+
+.cal-legend {
+  display: flex; gap: 1.25rem; margin-top: .85rem;
+}
+.cl-item { display: flex; align-items: center; gap: .4rem; font-size: .62rem; color: var(--muted); }
+.cl-dot {
+  width: 10px; height: 10px; border-radius: 2px;
+}
+
+/* Stats strip */
+.stats-strip {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 1px; background: var(--faint);
+}
+.ss-cell {
+  background: var(--surface2); padding: 1.1rem 1.25rem; text-align: center;
+}
+.ss-val {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem; font-weight: 900; color: var(--amber);
+}
+.ss-label {
+  font-size: .6rem; text-transform: uppercase; letter-spacing: .1em;
+  color: var(--muted); margin-top: .15rem;
+}
+
+/* Unlock teaser */
+.unlock-teaser {
+  padding: 1.5rem 2rem;
+  display: flex; align-items: center; gap: 1.25rem;
+  cursor: pointer;
+  transition: background .2s;
+}
+.unlock-teaser:hover { background: var(--surface2); }
+.ut-icon-wrap {
+  width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(233,164,61,.1); border: 1px solid rgba(233,164,61,.25);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem;
+  animation: iconPulse 2s 1.5s ease-in-out infinite;
+}
+@keyframes iconPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(233,164,61,.2); }
+  50%      { box-shadow: 0 0 0 10px rgba(233,164,61,0); }
+}
+.ut-text { flex: 1; }
+.ut-eyebrow {
+  font-size: .6rem; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--amber); margin-bottom: .25rem;
+  font-family: 'DM Mono', monospace;
+}
+.ut-title { font-size: .95rem; font-weight: 500; margin-bottom: .2rem; }
+.ut-desc { font-size: .75rem; color: var(--muted); line-height: 1.5; }
+.ut-arrow { font-size: 1.2rem; color: var(--amber); flex-shrink: 0; }
+
+/* ── SCREEN 2: REVEAL ── */
+.reveal {
+  text-align: center;
+  animation: cardIn 0.5s ease both;
+}
+
+.reveal-envelope {
+  width: 100px; height: 100px; margin: 0 auto 2rem;
+  position: relative; cursor: pointer;
+}
+.envelope-body {
+  width: 100px; height: 70px;
+  background: var(--surface2);
+  border: 2px solid var(--faint);
+  border-radius: 4px 4px 6px 6px;
+  position: absolute; bottom: 0; left: 0;
+}
+.envelope-flap {
+  width: 0; height: 0;
+  border-left: 50px solid transparent;
+  border-right: 50px solid transparent;
+  border-top: 44px solid var(--surface3);
+  position: absolute; top: 0; left: 0;
+  transform-origin: top center;
+  transition: transform .6s cubic-bezier(.34,1.56,.64,1);
+}
+.envelope-flap.open { transform: rotateX(180deg); }
+.envelope-inner {
+  position: absolute; bottom: 8px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.5rem;
+  transition: transform .5s .3s ease, opacity .4s .3s ease;
+  opacity: 0;
+}
+.envelope-inner.visible { transform: translateX(-50%) translateY(-28px); opacity: 1; }
+.envelope-note-line {
+  position: absolute; bottom: 16px; left: 14px; right: 14px;
+  height: 1px; background: var(--faint);
+}
+.envelope-note-line2 { bottom: 24px; }
+
+.reveal-eyebrow {
+  font-size: .65rem; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--amber); margin-bottom: .85rem;
+  font-family: 'DM Mono', monospace;
+  opacity: 0; animation: fadeUp .5s .3s ease forwards;
+}
+.reveal-prompt {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem; font-weight: 900; line-height: 1.1;
+  margin-bottom: .5rem;
+  opacity: 0; animation: fadeUp .5s .4s ease forwards;
+}
+.reveal-sub {
+  font-size: .85rem; color: var(--muted); line-height: 1.6; margin-bottom: 2rem;
+  opacity: 0; animation: fadeUp .5s .5s ease forwards;
+}
+
+.tap-hint {
+  font-size: .7rem; font-family: 'DM Mono', monospace;
+  color: var(--muted); margin-top: 1.5rem;
+  animation: blink 2s 1s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+/* ── SCREEN 3: SONG CARD ── */
+.song-reveal {
+  animation: cardIn .5s ease both;
+}
+
+.sr-card {
+  background: var(--surface);
+  border: 1px solid rgba(233,164,61,.3);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 0 60px rgba(233,164,61,.08), 0 24px 48px rgba(0,0,0,.5);
+}
+
+.sr-top {
+  background: linear-gradient(135deg, rgba(233,164,61,.12) 0%, transparent 60%);
+  padding: 2.5rem 2rem 2rem;
+  text-align: center;
+  border-bottom: 1px solid var(--faint);
+  position: relative;
+}
+
+.sr-bonus-label {
+  display: inline-flex; align-items: center; gap: .5rem;
+  font-size: .6rem; letter-spacing: .2em; text-transform: uppercase;
+  font-family: 'DM Mono', monospace;
+  color: var(--amber); background: rgba(233,164,61,.1);
+  border: 1px solid rgba(233,164,61,.25);
+  padding: .3rem .75rem; border-radius: 2px;
+  margin-bottom: 1.5rem;
+}
+
+.sr-icon {
+  font-size: 4rem; line-height: 1; margin-bottom: 1rem;
+  display: block;
+  animation: iconBounce .6s .2s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes iconBounce {
+  from { transform: scale(0) rotate(-12deg); opacity: 0; }
+  to   { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.sr-song-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 2rem; font-weight: 900; line-height: 1; margin-bottom: .35rem;
+  animation: fadeUp .5s .3s ease both;
+}
+.sr-song-artist {
+  font-size: .9rem; color: var(--muted); margin-bottom: 1.5rem;
+  animation: fadeUp .5s .4s ease both;
+}
+
+.sr-vibe {
+  display: inline-block;
+  font-size: .75rem; color: var(--cream);
+  font-style: italic; line-height: 1.5;
+  background: var(--surface2); border: 1px solid var(--faint);
+  padding: .6rem 1.1rem; border-radius: 3px;
+  animation: fadeUp .5s .5s ease both;
+}
+
+/* Details strip */
+.sr-details {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 1px; background: var(--faint);
+  border-bottom: 1px solid var(--faint);
+  animation: fadeUp .4s .6s ease both;
+}
+.srd-cell { background: var(--surface2); padding: 1rem 1.25rem; text-align: center; }
+.srd-val { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 700; color: var(--amber); }
+.srd-label { font-size: .58rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-top: .15rem; }
+
+/* Chords */
+.sr-chords-wrap {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid var(--faint);
+  animation: fadeUp .4s .7s ease both;
+}
+.src-label {
+  font-size: .62rem; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: .85rem;
+  font-family: 'DM Mono', monospace;
+}
+.src-row { display: flex; gap: .5rem; flex-wrap: wrap; }
+.src-chord {
+  display: flex; align-items: center; gap: .45rem;
+  background: var(--surface2); border: 1px solid var(--faint);
+  border-radius: 3px; padding: .45rem .85rem;
+}
+.src-chord.known { border-color: var(--green); background: rgba(91,159,112,.08); }
+.src-chord-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem; font-weight: 900; color: var(--amber);
+}
+.src-chord.known .src-chord-name { color: var(--green); }
+.src-chord-tag { font-size: .58rem; font-family: 'DM Mono', monospace; color: var(--muted); }
+.src-chord.known .src-chord-tag { color: var(--green); opacity: .7; }
+
+/* Jam session note */
+.sr-note {
+  padding: 1.25rem 2rem;
+  display: flex; gap: 1rem; align-items: flex-start;
+  animation: fadeUp .4s .8s ease both;
+}
+.sr-note-icon { font-size: 1.25rem; flex-shrink: 0; margin-top: 2px; }
+.sr-note-text { font-size: .8rem; color: var(--muted); line-height: 1.6; }
+.sr-note-text strong { color: var(--cream); font-weight: 500; }
+
+/* Actions */
+.sr-actions {
+  padding: 1.5rem 2rem;
+  display: flex; gap: .75rem;
+  border-top: 1px solid var(--faint);
+  animation: fadeUp .4s .9s ease both;
+}
+.btn {
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .85rem 1.75rem; border-radius: 3px;
+  font-family: 'DM Sans', sans-serif; font-size: .875rem;
+  font-weight: 500; cursor: pointer; transition: all .2s;
+  border: none; letter-spacing: .01em;
+}
+.btn-primary { background: var(--amber); color: var(--bg); }
+.btn-primary:hover { background: var(--amber-lt); transform: translateY(-1px); }
+.btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--faint); }
+.btn-ghost:hover { color: var(--cream); border-color: var(--muted); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="glow"></div>
+<div class="particles" id="particles"></div>
+
+<!-- ══════════ SCREEN 1: MONTH RECAP ══════════ -->
+<div class="screen active" id="screen-recap">
+  <div class="recap">
+    <div class="recap-top">
+      <div class="recap-month">March 2026 · Monthly Recap</div>
+      <h1 class="recap-headline">You showed up <em>23 times.</em></h1>
+      <p class="recap-sub">Real-life streaks, not perfect attendance. Guitar is becoming part of who you are.</p>
+    </div>
+
+    <div class="calendar-wrap">
+      <div class="cal-label">Days practiced this month</div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-legend">
+        <div class="cl-item"><div class="cl-dot" style="background:rgba(233,164,61,.28);border:1px solid var(--amber)"></div> Practiced</div>
+        <div class="cl-item"><div class="cl-dot" style="background:var(--surface);border:1px solid var(--faint);opacity:.4"></div> Missed</div>
+        <div class="cl-item"><div class="cl-dot" style="background:rgba(233,164,61,.12);border:1px solid rgba(233,164,61,.3)"></div> Short session</div>
+      </div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="ss-cell">
+        <div class="ss-val">23</div>
+        <div class="ss-label">Days Practiced</div>
+      </div>
+      <div class="ss-cell">
+        <div class="ss-val">9.4h</div>
+        <div class="ss-label">Total Practice</div>
+      </div>
+      <div class="ss-cell">
+        <div class="ss-val">1</div>
+        <div class="ss-label">Song Finished</div>
+      </div>
+    </div>
+
+    <div class="unlock-teaser" onclick="goToReveal()">
+      <div class="ut-icon-wrap">🎁</div>
+      <div class="ut-text">
+        <div class="ut-eyebrow">You've earned this</div>
+        <div class="ut-title">A Jam Session song is waiting for you</div>
+        <div class="ut-desc">23 days qualifies. This one's just for fun — no lessons, no pressure.</div>
+      </div>
+      <div class="ut-arrow">→</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 2: ENVELOPE REVEAL ══════════ -->
+<div class="screen" id="screen-reveal">
+  <div class="reveal">
+    <div class="reveal-eyebrow">Your Jam Session · March 2026</div>
+    <h2 class="reveal-prompt">Something just for you.</h2>
+    <p class="reveal-sub">No curriculum. No milestones. Just a song you might love to play.</p>
+
+    <div class="reveal-envelope" id="envelope" onclick="openEnvelope()">
+      <div class="envelope-body">
+        <div class="envelope-note-line envelope-note-line2"></div>
+        <div class="envelope-note-line"></div>
+      </div>
+      <div class="envelope-flap" id="envelope-flap"></div>
+      <div class="envelope-inner" id="envelope-inner">🎸</div>
+    </div>
+
+    <div class="tap-hint" id="tap-hint">Tap the envelope to reveal</div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 3: SONG CARD ══════════ -->
+<div class="screen" id="screen-song">
+  <div class="song-reveal">
+    <div class="sr-card">
+      <div class="sr-top">
+        <div class="sr-bonus-label">🎸 March Jam Session</div>
+        <span class="sr-icon">🌧️</span>
+        <div class="sr-song-title">The Scientist</div>
+        <div class="sr-song-artist">Coldplay · 2002 · Capo 5</div>
+        <div class="sr-vibe">"One of those songs that sounds more beautiful than it is hard."</div>
+      </div>
+
+      <div class="sr-details">
+        <div class="srd-cell">
+          <div class="srd-val">4</div>
+          <div class="srd-label">Chords</div>
+        </div>
+        <div class="srd-cell">
+          <div class="srd-val">~45 min</div>
+          <div class="srd-label">To First Play</div>
+        </div>
+        <div class="srd-cell">
+          <div class="srd-val">No grades</div>
+          <div class="srd-label">Just play it</div>
+        </div>
+      </div>
+
+      <div class="sr-chords-wrap">
+        <div class="src-label">Chords you'll use</div>
+        <div class="src-row">
+          <div class="src-chord known">
+            <div class="src-chord-name">C</div>
+            <div class="src-chord-tag">✓ you know this</div>
+          </div>
+          <div class="src-chord known">
+            <div class="src-chord-name">G</div>
+            <div class="src-chord-tag">✓ you know this</div>
+          </div>
+          <div class="src-chord">
+            <div class="src-chord-name">Am</div>
+            <div class="src-chord-tag">new · easy</div>
+          </div>
+          <div class="src-chord known">
+            <div class="src-chord-name">F</div>
+            <div class="src-chord-tag">✓ you know this</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sr-note">
+        <div class="sr-note-icon">🎵</div>
+        <div class="sr-note-text">
+          <strong>This is your jam session song.</strong> There's no week-by-week plan, no milestone to hit. 
+          Grab your guitar, pull up the tab, and just play it badly at first. That's the whole point. 
+          It'll be yours before you know it.
+        </div>
+      </div>
+
+      <div class="sr-actions">
+        <button class="btn btn-primary">Let's Play It →</button>
+        <button class="btn btn-ghost" onclick="goToRecap()">← Back to Recap</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CALENDAR ──
+const practiced = [1,2,4,5,6,8,9,10,11,13,14,16,17,18,19,21,22,23,24,25,27,28,29];
+const strong = [2,5,9,14,18,23,28];
+const total = 31;
+
+const grid = document.getElementById('cal-grid');
+for (let d = 1; d <= total; d++) {
+  const div = document.createElement('div');
+  div.className = 'cal-day';
+  const delay = (d * 18) + 'ms';
+  div.style.animationDelay = delay;
+
+  if (practiced.includes(d)) {
+    div.classList.add('practiced');
+    if (strong.includes(d)) div.classList.add('strong');
+    div.textContent = d;
+  } else if (d <= 31) {
+    div.classList.add('missed');
+    div.textContent = d;
+  }
+  grid.appendChild(div);
+}
+
+// ── PARTICLES ──
+function spawnParticles() {
+  const container = document.getElementById('particles');
+  container.innerHTML = '';
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const x = Math.random() * 100;
+    const y = Math.random() * 100;
+    const tx = (Math.random() - .5) * 300 + 'px';
+    const ty = -(Math.random() * 400 + 100) + 'px';
+    const dur = (Math.random() * 1.5 + 1.2) + 's';
+    const delay = (Math.random() * .6) + 's';
+    const size = Math.random() * 4 + 2;
+    p.style.cssText = `left:${x}%;top:${y}%;--tx:${tx};--ty:${ty};--dur:${dur};--delay:${delay};width:${size}px;height:${size}px;`;
+    // some are warm white
+    if (Math.random() > .5) p.style.background = 'rgba(240,230,204,.6)';
+    container.appendChild(p);
+  }
+}
+
+// ── NAVIGATION ──
+function goToReveal() {
+  document.getElementById('screen-recap').classList.remove('active');
+  document.getElementById('screen-reveal').classList.add('active');
+}
+
+function goToRecap() {
+  document.getElementById('screen-song').classList.remove('active');
+  document.getElementById('screen-recap').classList.add('active');
+}
+
+let envelopeOpened = false;
+function openEnvelope() {
+  if (envelopeOpened) return;
+  envelopeOpened = true;
+
+  document.getElementById('envelope-flap').classList.add('open');
+  document.getElementById('tap-hint').style.display = 'none';
+
+  setTimeout(() => {
+    document.getElementById('envelope-inner').classList.add('visible');
+  }, 400);
+
+  setTimeout(() => {
+    spawnParticles();
+    document.getElementById('screen-reveal').classList.remove('active');
+    document.getElementById('screen-song').classList.add('active');
+  }, 1100);
+}
+</script>
+</body>
+</html>
